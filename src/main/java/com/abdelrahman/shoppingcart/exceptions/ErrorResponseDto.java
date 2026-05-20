@@ -41,4 +41,5 @@ public class ErrorResponseDto {
 		this.status=status;
 		this.timestamp=LocalDateTime.now();
 	}
+	
 }

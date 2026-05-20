@@ -82,5 +82,7 @@ public class AuthService {
 			return auth;
 		}
 
-		throw new BadCredentialsException("Invalid credentials");	}
+		throw new BadCredentialsException("Invalid credentials");
+		
+	}
 }

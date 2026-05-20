@@ -34,20 +34,25 @@ public class SecurityConfiguration {
 	private final JwtAuthEntryPoint authEntryPoint;
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-		return http.csrf(csrf->csrf.disable())
-				.exceptionHandling(exception->exception.authenticationEntryPoint(authEntryPoint))
-				.authorizeHttpRequests(request ->request
-						.requestMatchers("/api/v1/auth/register"
-								,"/api/v1/auth/login"
-								, "/swagger-ui/**",
-				                "/v3/api-docs/**",
-				                "/swagger-ui.html")
-						.permitAll().anyRequest().authenticated())
-				//.httpBasic(Customizer.withDefaults())
-				//.formLogin(Customizer.withDefaults())
-				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-				.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-				.build();
+	    return http.csrf(csrf -> csrf.disable())
+	            .exceptionHandling(exception -> exception.authenticationEntryPoint(authEntryPoint))
+	            .authorizeHttpRequests(request -> request
+	                    // 1. السماح بملفات الـ Frontend (HTML, JS, CSS)
+	                    .requestMatchers("/", "/index.html", "/login.html", "/register.html", 
+	                                    "/admin-dashboard.html", "/cart.html", "/orders.html",
+	                                    "/js/**", "/css/**", "/images/**").permitAll()
+	                    
+	                    // 2. السماح بمسارات الـ Auth والـ Swagger (اللي كانت موجودة عندك)
+	                    .requestMatchers("/api/v1/auth/register",
+	                                    "/api/v1/auth/login", 
+	                                    "/swagger-ui/**",
+	                                    "/v3/api-docs/**",
+	                                    "/swagger-ui.html").permitAll()
+	                    
+	                    .anyRequest().authenticated())
+	            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+	            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+	            .build();
 	}
 	
 	@Bean

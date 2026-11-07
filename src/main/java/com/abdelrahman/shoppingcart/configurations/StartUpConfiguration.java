@@ -28,7 +28,7 @@ public class StartUpConfiguration implements CommandLineRunner {
 	private String password;
 	@Override
 	public void run(String... args) throws Exception {
-		if(!userRepo.existsByEmail("admin@gmail.com")) {
+		if(!userRepo.existsByEmail(email)) {
 			User user = new User();
 			user.setEmail(email);
 			user.setPassword(encoder.encode(password));

@@ -38,7 +38,7 @@ public class CartItemController {
 	private final CartItemMapper itemMapper;
 	private final CartMapper mapper;
 
-	@PostMapping("/items/add") 
+	@PostMapping("/add") 
 	@PreAuthorize("hasRole('USER')")
 	@Operation(summary = "Add Item to cart")
 	public ResponseEntity<ApiResponse> addItemToCart(

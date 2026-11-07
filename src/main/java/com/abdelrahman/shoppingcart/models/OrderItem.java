@@ -24,7 +24,7 @@ public class OrderItem {
 	private BigDecimal price;
 	private int quantity;
 	
-	@ManyToOne
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name ="order_id")
 	private Order order;
 	
@@ -55,7 +55,4 @@ public class OrderItem {
 	public void setPrice(BigDecimal price) {
 		this.price = price;
 	}
-	
-	
-	
 }

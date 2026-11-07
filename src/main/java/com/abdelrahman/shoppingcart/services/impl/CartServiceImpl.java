@@ -28,13 +28,20 @@ public class CartServiceImpl implements CartService {
 	private final ProductRepo productRepo;
 	
 	
-	@Override 
-	public Cart getOrCreateCart(Long id) { 
+//	@Override
+//	public Cart getOrCreateCart(Long id) {
+//		if (id == null) {
+//			return cartRepo.save(new Cart());
+//		}
+//		return cartRepo.findById(id) .orElseGet(() -> cartRepo.save(new Cart()));
+//	}
+
+	@Override
+	public Cart getOrCreateCart(Long id,User user) throws AccessDeniedException {
 		if (id == null) {
-			return cartRepo.save(new Cart());
-			
-		} 
-		return cartRepo.findById(id) .orElseGet(() -> cartRepo.save(new Cart()));	
+			return cartRepo.save(new Cart(user));
+		}
+		return getCart(id);
 	}
 
 //	@Override
@@ -46,7 +53,8 @@ public class CartServiceImpl implements CartService {
 	
 	@Override
 	public Cart getCart(Long cartId) throws AccessDeniedException{
-		Cart cart = cartRepo.findById(cartId).orElseGet(()->getCartByUserId(getCurrentUser().getId()));
+		Cart cart = cartRepo.findById(cartId).orElseThrow(()->new RecordNotFoundException("This cart not found"));
+			//	orElseGet(()->getCartByUserId(getCurrentUser().getId()));
 		if(!isCurrentUser(cart.getUser().getId())) {
 			throw new AccessDeniedException("User not allowed to see this cart");
 		}

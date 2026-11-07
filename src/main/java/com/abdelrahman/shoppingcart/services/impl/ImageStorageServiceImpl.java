@@ -50,7 +50,7 @@ public class ImageStorageServiceImpl implements ImageStorageService{
 		Path filePath = dateDirectory.resolve(fileName);
 		
 		try(OutputStream out = Files.newOutputStream(filePath, StandardOpenOption.CREATE_NEW)){
-			StreamUtils.copy(inputStream, out);
+			StreamUtils.copy(inputStream, out);// تنسخ محتويا الملف المبعوت في ال inputsream تحطها في ال out
 		}
 		
 		return this.rootPath.relativize(filePath).toString();
@@ -67,7 +67,7 @@ public class ImageStorageServiceImpl implements ImageStorageService{
 	public Resource getFileResource(String storedPath) throws IOException {
 		Path filePath = this.rootPath.resolve(storedPath).normalize().toAbsolutePath();
 		Path normalizedRoot = this.rootPath.normalize().toAbsolutePath();
-		if(!filePath.startsWith(normalizedRoot)) {
+		if(!filePath.startsWith(normalizedRoot)) { // بيتأكد ان الفايل اللي مطلوب قراءته موجود في الباث بتاعه بظبط 
 			throw new SecurityException("Access Denied");
 		}
 		if(!Files.exists(filePath)) {

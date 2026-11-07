@@ -131,7 +131,7 @@ public class OrderServiceImpl implements OrderService {
 		if(order.getOrderStatus().equals(OrderStatus.SHIPPED) || 
 			    order.getOrderStatus().equals(OrderStatus.DELIVERED) || 
 			    order.getOrderStatus().equals(OrderStatus.CANCELLED)) {
-			throw new IllegalOrderStateException("Order can't cancelled");
+			throw new IllegalOrderStateException("Order can't be cancelled");
 		}
 		if (order.getOrderStatus().equals(OrderStatus.PROCESSING)) {
 			Set<OrderItem> items = order.getOrderItems();
@@ -160,7 +160,7 @@ public class OrderServiceImpl implements OrderService {
 	public Order getOrderById(Long orderId) throws AccessDeniedException {
 		Order order = orderRepo.findById(orderId).orElseThrow(()->new RecordNotFoundException("Order not found"));
 		if(!isCurrentUser(order.getUser().getId())) {
-			throw new AccessDeniedException("You cannot cancel an order for another user!");
+			throw new AccessDeniedException("You cannot see this order!");
 		}
 		return order;
 	}

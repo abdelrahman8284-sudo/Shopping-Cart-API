@@ -61,7 +61,7 @@ public class ImageServiceImpl implements ImageService {
 				.fileName(file.getOriginalFilename())
 				.filePath(storagePath)
 				.fileType(file.getContentType())
-				.image(file.getBytes())
+		//		.image(file.getBytes())
 				.product(product)
 				.build();
 		image.setDownloadUrl("/api/v1/images/"+image.getId());
@@ -89,7 +89,7 @@ public class ImageServiceImpl implements ImageService {
 					.fileName(file.getOriginalFilename())
 					.filePath(storagePath)
 					.fileType(file.getContentType())
-					.image(file.getBytes())
+				//	.image(file.getBytes())
 					.product(product)
 					.build();
 			imagesToSave.add(image);
@@ -152,7 +152,7 @@ public class ImageServiceImpl implements ImageService {
 		image.setFileName(file.getOriginalFilename());
 		image.setFilePath(storagePath);
 		image.setFileType(file.getContentType());
-		image.setImage(file.getBytes());
+	//	image.setImage(file.getBytes());
 		image.setDownloadUrl("/api/v1/images/"+imageId);
 		Image savedImage = imageRepo.save(image);
 		log.info("Product :",savedImage.getProduct());

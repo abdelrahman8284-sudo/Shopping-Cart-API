@@ -1,8 +1,14 @@
-FROM maven:3.9.6-eclipse-temurin-21 AS build
-COPY . .
-RUN mvn clean package -DskipTests
+#FROM maven:3.9.6-eclipse-temurin-21 AS build
+#WORKDIR /app
+#
+#COPY pom.xml .
+#RUN mvn dependency:go-offline
+## RUN mvn clean package -DskipTests
+#COPY src ./src
+#RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:21-jre
-COPY --from=build /target/*.jar app.jar
-EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+WORKDIR /app
+
+COPY target/shopping-cart-backend.jar /app
+ENTRYPOINT ["java", "-jar", "shopping-cart-backend.jar"]

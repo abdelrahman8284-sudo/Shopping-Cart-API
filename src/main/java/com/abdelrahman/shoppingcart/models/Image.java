@@ -34,8 +34,8 @@ public class Image {
 	private String downloadUrl;
 
 	//@Lob
-	@Column(name="image")
-	private byte[] image;
+//	@Column(name="image")
+//	private byte[] image; // تخزين الصورة ك binary
 	
 	
 	@ManyToOne(fetch = FetchType.LAZY)

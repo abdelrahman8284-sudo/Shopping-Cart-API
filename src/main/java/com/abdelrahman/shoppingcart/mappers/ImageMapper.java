@@ -12,7 +12,7 @@ import com.abdelrahman.shoppingcart.models.Image;
 @Mapper(componentModel = "spring")
 public interface ImageMapper {
 
-	@Mapping(target = "image", ignore = true)
+	//@Mapping(target = "image", ignore = true)
 	@Mapping(target = "product", ignore = true)
 	Image toEntity(ImageDto dto);
 	

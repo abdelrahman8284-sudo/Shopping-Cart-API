@@ -29,7 +29,7 @@ public class CartItemServiceImpl implements CartItemService {
 	private final CartItemRepo itemRepo;
 	private final CartRepo cartRepo;
 	private final ProductRepo productRepo;
-	private final  ProductService productService;
+	private final ProductService productService;
 	private final CartService cartService;
 	
 	@Override
@@ -38,9 +38,9 @@ public class CartItemServiceImpl implements CartItemService {
 		// creating cart 
 		Cart cart = cartService.getCart(cartId);
 		
-		if(!isCurrentUser(cart.getUser().getId())) {
-			throw new AccessDeniedException("User not allowed to see this cart");
-		}
+//		if(!isCurrentUser(cart.getUser().getId())) {
+//			throw new AccessDeniedException("User not allowed to see this cart");
+//		}
 		
 		Product product = productService.getProduct(productId);
 				
@@ -54,7 +54,7 @@ public class CartItemServiceImpl implements CartItemService {
 		}
 		
 		Set<CartItem> items = cart.getItems();
-		
+		// اذا كان ال item ده موجود في في سلة المشتريات ولا لا 
 		CartItem currentItem = items.stream()
 				.filter(item -> item.getProduct().getId().equals(productId))
 				.findFirst().orElse(null);
@@ -84,9 +84,9 @@ public class CartItemServiceImpl implements CartItemService {
 	@Transactional
 	public Cart updateItemQuantity(Long cartId, Long productId, int newQuantity) throws AccessDeniedException {
 		Cart cart = cartService.getCart(cartId);
-		if(!isCurrentUser(cart.getUser().getId())) {
-			throw new AccessDeniedException("User not allowed to see this cart");
-		}
+//		if(!isCurrentUser(cart.getUser().getId())) {
+//			throw new AccessDeniedException("User not allowed to see this cart");
+//		}
 		
 		Product product = productService.getProduct(productId);
 		if(newQuantity <= 0) {
@@ -146,9 +146,9 @@ public class CartItemServiceImpl implements CartItemService {
 	@Override
 	public CartItem getCartItem(Long cartId, Long productId) throws AccessDeniedException {
 		Cart cart = cartService.getCart(cartId);
-		if(!isCurrentUser(cart.getUser().getId())) {
-			throw new AccessDeniedException("User not allowed to see this item");
-		}
+//		if(!isCurrentUser(cart.getUser().getId())) {
+//			throw new AccessDeniedException("User not allowed to see this item");
+//		}
 		return cart.getItems().stream()
 				.filter(item->item.getProduct().getId().equals(productId))
 				.findFirst()

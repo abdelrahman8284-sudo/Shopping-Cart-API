@@ -48,8 +48,8 @@ public class Product {
 	@OneToMany(mappedBy = "product",cascade = CascadeType.ALL,orphanRemoval = true)
 	private List<Image> images = new ArrayList<>();
 	
-	@OneToMany(mappedBy = "product")
-	private Set<CartItem> items = new HashSet<>();
+//	@OneToMany(mappedBy = "product")
+//	private Set<CartItem> items = new HashSet<>();
 	
 	public Product(String name, String brand, BigDecimal price, int inventory, String description, Category category) {
 		super();

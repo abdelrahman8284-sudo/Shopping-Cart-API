@@ -1,0 +1,45 @@
+services:
+  app:
+    build: .
+    container_name:
+      "shopping-cart-contianer"
+    ports:
+      - 8080:8080
+    env_file:
+      - ./.env
+    networks:
+      - shopping-cart
+
+
+  postgresdb:
+    image: postgres:latest
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - shopping-cart
+    env_file:
+      - ./.env
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+networks:
+  shopping-cart:
+    driver: bridge

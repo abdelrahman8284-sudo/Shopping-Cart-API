@@ -39,6 +39,4 @@ public class Category {
 		super();
 		this.name = name;
 	}
-
-	
 }

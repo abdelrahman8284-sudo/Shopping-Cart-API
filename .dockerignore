@@ -1,0 +1,14 @@
+.env
+mvnw
+mvnw.cmd
+HELP.md
+Dockerfile
+.mvn
+.idea
+.git
+.gitignore
+.env.*
+*.md
+.vscode
+*.iml
+docker-compose*.yml

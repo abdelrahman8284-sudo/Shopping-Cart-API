@@ -1,5 +1,7 @@
 package com.abdelrahman.shoppingcart.controllers;
 
+import java.nio.file.AccessDeniedException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +28,7 @@ public class AuthController {
 	private final UserMapper mapper;
 	
 	@PostMapping("/register")
-	public ResponseEntity<UserResponse> register(@RequestBody UserRequestDto dto) {
+	public ResponseEntity<UserResponse> register(@RequestBody UserRequestDto dto) throws AccessDeniedException {
 		User user = mapper.toUser(dto);	
 		UserResponse response = mapper.toUserResponse(authService.register(user));
 		return new ResponseEntity<>(response,HttpStatus.CREATED);

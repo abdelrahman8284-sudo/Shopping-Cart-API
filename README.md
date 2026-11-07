@@ -4,7 +4,7 @@
 
 A robust and scalable RESTful API built with **Spring Boot** for managing a complete eCommerce shopping cart system.
 
-This application provides a secure and production-ready backend where users can register, authenticate using **JWT-based authentication**, and interact with the system based on their assigned roles.
+This application provides a secure and production-ready backend where users can register, authenticate using **JWT-based authentication**, and interact with the system based on their assigned roles. The project is fully **Dockerized**, so it can be started with a single command.
 
 The system is designed around two primary roles:
 
@@ -22,6 +22,7 @@ The platform implements real-world business logic such as:
 - Global exception handling for consistent and clean error responses
 - Input validation using **Spring Validation**
 - API documentation using **Swagger (OpenAPI)**
+- Containerization using **Docker & Docker Compose**
 
 The project follows a **clean layered architecture** (Controller → Service → Repository) with DTO mapping using **MapStruct**, making it highly maintainable, testable, and aligned with real-world backend development standards.
 
@@ -42,12 +43,18 @@ The project follows a **clean layered architecture** (Controller → Service →
   - [📦 Orders](#-orders)
 - [📸 Screenshots](#-screenshots)
 - [🎥 Demo Video](#-demo-video)
-- [⚙️ Installation Guide](#-installation-guide)
+- [⚙️ Installation Guide](#️-installation-guide)
   - [Prerequisites](#1️⃣-prerequisites)
   - [Clone the Repository](#2️⃣-clone-the-repository)
-  - [Database Configuration](#3️⃣-database-configuration)
-- [🗄 Database Schema](#database-schema)
-- [🗺 Database ERD](#database-schema-erd)
+  - [Environment Variables](#3️⃣-environment-variables)
+  - [Run Without Docker](#4️⃣-run-without-docker-maven)
+  - [Run With Docker](#5️⃣-run-with-docker)
+  - [API Documentation (Swagger)](#6️⃣-api-documentation-swagger)
+  - [Notes](#-notes)
+- [🗄 Database Schema](#-database-schema)
+- [🗺 Database ERD](#-database-schema-erd)
+
+---
 
 ## 🛠 Tech Stack
 
@@ -63,6 +70,7 @@ The project follows a **clean layered architecture** (Controller → Service →
 - **Spring Validation** – Request validation
 - **OpenAPI / Swagger UI (springdoc)** – API documentation
 - **Maven** – Dependency management & build tool
+- **Docker & Docker Compose** – Containerization and local orchestration
 
 ---
 
@@ -136,6 +144,12 @@ The project follows a **clean layered architecture** (Controller → Service →
   - JWT support inside Swagger (Authorize button)
   - Well-structured endpoints with descriptions
 
+- 🐳 **Docker Support**
+  - Dockerfile for the application image
+  - Docker Compose for dev (app + PostgreSQL) and prod (app + external DB)
+  - Persistent PostgreSQL volume for local development
+  - Configuration fully driven by a `.env` file
+
 - 🧱 **Clean Architecture**
   - Layered structure:
     - Controller → Service → Repository
@@ -146,7 +160,9 @@ The project follows a **clean layered architecture** (Controller → Service →
   - Stateless authentication
   - Secure password encoding
   - Scalable and maintainable code structure
- 
+
+---
+
 ## 📡 API Endpoints
 
 ### 🔐 Authentication
@@ -240,7 +256,9 @@ The project follows a **clean layered architecture** (Controller → Service →
 | GET | /api/v1/orders/users/{userId} | Get user orders (Admin) |
 | PATCH | /api/v1/orders/{orderId}/ship | Ship order (Admin) |
 | PATCH | /api/v1/orders/{orderId}/deliver | Deliver order (Admin) |
-| PATCH | /api/v1/orders/{orderId}/cancel | Cancel order |  
+| PATCH | /api/v1/orders/{orderId}/cancel | Cancel order |
+
+---
 
 ## 📸 Screenshots
 
@@ -284,18 +302,28 @@ This demo will cover:
 
 ## ⚙️ Installation Guide
 
-Follow the steps below to run the project locally.
+You can run the project in two ways:
+
+- 🐳 **With Docker** (recommended – no need to install Java or PostgreSQL)
+- ☕ **Without Docker** (Maven + a local PostgreSQL)
 
 ---
 
 ### 1️⃣ Prerequisites
 
-Make sure you have the following installed:
+**Option A – Docker (recommended):**
 
-- Java 21  
-- Maven  
-- PostgreSQL  
-- Git  
+- Docker
+- Docker Compose (included in Docker Desktop)
+- Java 21 + Maven (only to build the `.jar` file, see [Run With Docker](#5️⃣-run-with-docker))
+- Git
+
+**Option B – Without Docker:**
+
+- Java 21
+- Maven
+- PostgreSQL
+- Git
 
 ---
 
@@ -308,139 +336,272 @@ cd shopping-cart-API
 
 ---
 
-### 3️⃣ Database Configuration
+### 3️⃣ Environment Variables
 
-This project uses **Spring Profiles**:
+The project uses **Spring Profiles**:
 
-- `dev`
-- `staging`
-- `prod`
+| Profile | Purpose | Hibernate mode | Default port |
+|------|------|------|------|
+| `dev` | Local development (local PostgreSQL) | `update` | `8080` (or `PORT`) |
+| `staging` | Staging environment (remote DB) | `validate` | `8085` |
+| `prod` | Production (remote DB) | `validate` | `8080` (or `PORT`) |
 
-Each profile uses environment variables for database connection.
+All configuration is provided through environment variables. Create a `.env` file in the root of the project (you can copy the template below):
 
----
+```env
+# PORT=8090
 
-## 🔹 Required Environment Variables
+# ---------- Local database (dev profile) ----------
+DATABASE_LOCAL_URL=
+DATABASE_LOCAL_USERNAME=
+LOCAL_PASSWORD=
+POSTGRES_DB=
 
-### For `dev` profile:
+# ---------- Remote database (staging & prod profiles) ----------
+DATABASE_SERVER_URL=
+DATABASE_SERVER_USER=
+DATABASE_SERVER_PASSWORD=
 
+# ---------- Default admin account ----------
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+
+# ---------- JWT ----------
+JWT_SECRET_KEY=
 ```
-LOCAL_PASSWORD
-```
 
-Example:
+#### 🔹 Variables Reference
 
-```
+| Variable | Used in | Description |
+|------|------|------|
+| `PORT` | all | Optional – overrides the server port (dev/prod) |
+| `DATABASE_LOCAL_URL` | dev | JDBC URL of the local database |
+| `DATABASE_LOCAL_USERNAME` | dev | Local database username |
+| `LOCAL_PASSWORD` | dev | Local database password |
+| `POSTGRES_DB` | dev (Docker) | Database name created by the PostgreSQL container |
+| `DATABASE_SERVER_URL` | staging, prod | JDBC URL of the remote database |
+| `DATABASE_SERVER_USER` | staging, prod | Remote database username |
+| `DATABASE_SERVER_PASSWORD` | staging, prod | Remote database password |
+| `ADMIN_EMAIL` | all | Email of the default admin account |
+| `ADMIN_PASSWORD` | all | Password of the default admin account |
+| `JWT_SECRET_KEY` | all | Base64-encoded secret used to sign JWT tokens |
+
+#### 🔹 Example `.env` for **dev** with Docker
+
+```env
+DATABASE_LOCAL_URL=jdbc:postgresql://postgres:5432/shopping-cart
+DATABASE_LOCAL_USERNAME=postgres
 LOCAL_PASSWORD=your_postgres_password
+POSTGRES_DB=shopping-cart
+
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=change_me
+
+JWT_SECRET_KEY=your_base64_secret
 ```
 
----
+> ℹ️ When running with Docker Compose, the host in `DATABASE_LOCAL_URL` must be the **service name** (`postgres`) and the **internal port** (`5432`), not `localhost:5161`.
 
-### For `staging` & `prod` profiles:
+#### 🔹 Example `.env` for **dev** without Docker
 
-```
-DB_URL
-DB_USER
-DB_PASSWORD
-```
+```env
+DATABASE_LOCAL_URL=jdbc:postgresql://localhost:5161/shopping-cart
+DATABASE_LOCAL_USERNAME=postgres
+LOCAL_PASSWORD=your_postgres_password
 
-Example:
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=change_me
 
-```
-DB_URL=jdbc:postgresql://localhost:5161/shopping-cart
-DB_USER=postgres
-DB_PASSWORD=your_password_here
+JWT_SECRET_KEY=your_base64_secret
 ```
 
----
-
-### Example (Windows PowerShell)
-
-```powershell
-setx LOCAL_PASSWORD "your_postgres_password"
-
-setx DB_URL "jdbc:postgresql://localhost:5161/shopping-cart"
-setx DB_USER "postgres"
-setx DB_PASSWORD "your_password_here"
-```
-
----
-
-### Example (Linux / Mac)
+#### 🔹 Generate a JWT secret key
 
 ```bash
-export LOCAL_PASSWORD=your_postgres_password
+openssl rand -base64 32
+```
 
-export DB_URL=jdbc:postgresql://localhost:5161/shopping-cart
-export DB_USER=postgres
-export DB_PASSWORD=your_password_here
+> 🔒 **Never commit your `.env` file.** Make sure it is listed in `.gitignore`.
+
+---
+
+### 4️⃣ Run Without Docker (Maven)
+
+**1. Make sure PostgreSQL is running** and the database exists (port `5161` in the default dev URL).
+
+**2. Export the environment variables** (or set them in your IDE run configuration):
+
+Linux / Mac:
+
+```bash
+export DATABASE_LOCAL_URL=jdbc:postgresql://localhost:5161/shopping-cart
+export DATABASE_LOCAL_USERNAME=postgres
+export LOCAL_PASSWORD=your_postgres_password
+export ADMIN_EMAIL=admin@example.com
+export ADMIN_PASSWORD=change_me
+export JWT_SECRET_KEY=your_base64_secret
+```
+
+Windows PowerShell:
+
+```powershell
+setx DATABASE_LOCAL_URL "jdbc:postgresql://localhost:5161/shopping-cart"
+setx DATABASE_LOCAL_USERNAME "postgres"
+setx LOCAL_PASSWORD "your_postgres_password"
+setx ADMIN_EMAIL "admin@example.com"
+setx ADMIN_PASSWORD "change_me"
+setx JWT_SECRET_KEY "your_base64_secret"
 ```
 
 Restart your terminal after setting the variables.
 
----
-
-### 4️⃣ Database Setup
-
-- Make sure PostgreSQL is running.
-- Ensure port `5161` is available.
-- Database will be auto-created if configured properly.
-
----
-
-### 5️⃣ Build the Project
+**3. Build the project:**
 
 ```bash
 mvn clean install
 ```
 
----
+**4. Run the application:**
 
-### 6️⃣ Run the Application
-
-#### ▶️ Run with dev profile
+▶️ **dev profile**
 
 ```bash
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-Runs on:
+Runs on: `http://localhost:8080`
 
-```
-http://localhost:8080
-```
-
----
-
-#### ▶️ Run with staging profile
+▶️ **staging profile**
 
 ```bash
 mvn spring-boot:run -Dspring-boot.run.profiles=staging
 ```
 
-Runs on:
+Runs on: `http://localhost:8085`
 
-```
-http://localhost:8085
-```
-
----
-
-#### ▶️ Run with prod profile
+▶️ **prod profile**
 
 ```bash
 mvn spring-boot:run -Dspring-boot.run.profiles=prod
 ```
 
-Runs on:
+Runs on: `http://localhost:8080` (or the value of `PORT`)
 
+---
+
+### 5️⃣ Run With Docker
+
+#### 📁 Docker-related files
+
+| File | Description |
+|------|------|
+| `Dockerfile` | Builds the application image from the packaged `.jar` |
+| `docker-compose.yml` | **dev** setup: Spring Boot app + PostgreSQL 16 container |
+| `docker-compose.prod.yml` | **prod** setup: Spring Boot app only (connects to a remote database) |
+| `.dockerignore` | Excludes unnecessary files from the Docker build context |
+| `.env` | All environment variables used by the containers |
+
+#### 🐳 Dockerfile
+
+```dockerfile
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+
+COPY target/shopping-cart-backend.jar /app
+ENTRYPOINT ["java", "-jar", "shopping-cart-backend.jar"]
 ```
-http://localhost:8000
+
+The image copies the already-built jar, so you need to **build the jar first**.
+
+#### Step 1 – Build the jar
+
+```bash
+mvn clean package -DskipTests
+```
+
+This generates `target/shopping-cart-backend.jar`.
+
+#### Step 2 – Create the `.env` file
+
+Create `.env` in the root of the project as described in [Environment Variables](#3️⃣-environment-variables).
+
+---
+
+#### ▶️ Run the **dev** environment (app + PostgreSQL)
+
+```bash
+docker compose up --build
+```
+
+Run in the background:
+
+```bash
+docker compose up --build -d
+```
+
+What this starts:
+
+| Service | Container | Port mapping | Description |
+|------|------|------|------|
+| `app` | `shopping-cart-container` | `8080:8080` | Spring Boot API running with the `dev` profile |
+| `postgres` | – | `5161:5432` | PostgreSQL 16 with a persistent volume (`postgres_data`) |
+
+- The API is available at `http://localhost:8080`
+- PostgreSQL is available from your machine at `localhost:5161` (inside Docker network it is `postgres:5432`)
+- Database data is stored in the `postgres_data` volume, so it survives container restarts
+
+---
+
+#### ▶️ Run the **prod** environment (app only)
+
+The prod setup does **not** start a database. It connects to the remote database defined by `DATABASE_SERVER_URL`, `DATABASE_SERVER_USER`, and `DATABASE_SERVER_PASSWORD`.
+
+```bash
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+- The API is available at `http://localhost:8080`
+- Runs with `SPRING_PROFILES_ACTIVE=prod`
+- Hibernate runs in `validate` mode, so the database schema must already exist
+
+---
+
+#### 🧰 Useful Docker commands
+
+View logs:
+
+```bash
+docker compose logs -f app
+```
+
+List running containers:
+
+```bash
+docker compose ps
+```
+
+Stop the containers:
+
+```bash
+docker compose down
+```
+
+Stop and **delete the database volume** (all local data will be lost):
+
+```bash
+docker compose down -v
+```
+
+Rebuild after code changes:
+
+```bash
+mvn clean package -DskipTests
+docker compose up --build
 ```
 
 ---
 
-### 7️⃣ API Documentation (Swagger)
+### 6️⃣ API Documentation (Swagger)
 
 After the application starts, open:
 
@@ -450,19 +611,11 @@ http://localhost:{port}/swagger-ui/index.html
 
 Examples:
 
-- Dev → http://localhost:8080/swagger-ui/index.html  
-- Staging → http://localhost:8085/swagger-ui/index.html  
-- Prod → http://localhost:8000/swagger-ui/index.html  
+- Dev → http://localhost:8080/swagger-ui/index.html
+- Staging → http://localhost:8085/swagger-ui/index.html
+- Prod → http://localhost:8080/swagger-ui/index.html
 
----
-
-### 8️⃣ Features
-
-- RESTful APIs for Shopping Cart & Orders  
-- JWT Authentication & Authorization  
-- Spring Security integration  
-- PostgreSQL Database  
-- Swagger UI for API testing  
+Use the **Authorize** button and paste the JWT token received from `/api/v1/auth/login` to test secured endpoints.
 
 ---
 
@@ -472,11 +625,13 @@ Examples:
   - `dev` → `update`
   - `staging` / `prod` → `validate`
 - File upload limit: **5MB**
-- Make sure PostgreSQL credentials are correct.
-- If database connection fails, double-check environment variables.
-- Logging level differs per profile (debug / info / warn)
-
----
+- `JWT_SECRET_KEY` is **required** – the application will not start without it.
+- Make sure the database credentials in `.env` are correct.
+- If the database connection fails:
+  - Double-check your environment variables.
+  - With Docker, make sure `DATABASE_LOCAL_URL` uses the `postgres` service name and port `5432`.
+- If Docker fails with "jar not found", run `mvn clean package -DskipTests` first.
+- Logging level differs per profile (debug / info).
 
 ---
 
@@ -579,6 +734,7 @@ Examples:
 | product_id | BIGINT | FK → Products(id) |
 
 ---
+
 # 🗺 Database Schema (ERD)
 
 ![ERD](screenshots/shopping-cart-diagrm.png)

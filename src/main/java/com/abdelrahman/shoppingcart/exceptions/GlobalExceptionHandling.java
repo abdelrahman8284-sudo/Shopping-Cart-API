@@ -1,7 +1,6 @@
 package com.abdelrahman.shoppingcart.exceptions;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,9 +13,10 @@ import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import com.abdelrahman.shoppingcart.dtos.responses.ApiResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -25,27 +25,18 @@ import jakarta.validation.ConstraintViolationException;
 public class GlobalExceptionHandling extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(RecordNotFoundException.class)
-	public ResponseEntity<?> handlingRecordNotFound(RecordNotFoundException ex,HttpServletRequest http){
-		String path = (String) http.getRequestURI();
-		ErrorResponseDto errorResponse = new ErrorResponseDto(
-				ex.getLocalizedMessage(),
-				Arrays.asList(ex.getMessage()),
-				path,
-				HttpStatus.NOT_FOUND.value()
+	public ResponseEntity<?> handlingRecordNotFound(RecordNotFoundException ex,HttpServletRequest http){		
+		ApiResponse<Void> response = ApiResponse.error(
+				HttpStatus.NOT_FOUND.value(),
+				ex.getMessage(), HttpStatus.NOT_FOUND.toString()
 				);
-		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
 	}
 	
 	@ExceptionHandler(RuntimeException.class)
 	public ResponseEntity<?> handlingRuntimeException(RuntimeException ex,HttpServletRequest http){
-		String path = (String) http.getRequestURI();
-		ErrorResponseDto errorResponse = new ErrorResponseDto(
-				ex.getLocalizedMessage(),
-				Arrays.asList(ex.getMessage()),
-				path,
-				HttpStatus.BAD_REQUEST.value()
-				);
-		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+		ApiResponse<Void> response = ApiResponse.error(500, ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR.toString());
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 	
 
@@ -57,16 +48,17 @@ public class GlobalExceptionHandling extends ResponseEntityExceptionHandler {
 	    ex.getBindingResult().getFieldErrors().forEach(f -> errors.add(f.getDefaultMessage()));
 	    ex.getBindingResult().getGlobalErrors().forEach(o -> errors.add(o.getDefaultMessage()));
 	    
-	    String path = ((ServletWebRequest)request).getRequest().getRequestURI();
-
-	    ErrorResponseDto errorResponse = new ErrorResponseDto(
-	            "Validation Error",
-	            errors,
-	            path,
-	            status.value() 
-	            );
+	    //String path = ((ServletWebRequest)request).getRequest().getRequestURI();
+//
+//	    ErrorResponseDto errorResponse = new ErrorResponseDto(
+//	            "Validation Error",
+//	            errors,
+//	            path,
+//	            status.value() 
+//	            );
 	    
-	    return new ResponseEntity<>(errorResponse, headers, status);
+		ApiResponse<Void> response = ApiResponse.error(status.value(), "Input validation failed, please check the provided fields",status.toString(), errors);
+	    return new ResponseEntity<>(response, headers, status);
 	}
 	
 	@ExceptionHandler(ConstraintViolationException.class)
@@ -75,81 +67,63 @@ public class GlobalExceptionHandling extends ResponseEntityExceptionHandler {
 	    ex.getConstraintViolations().forEach(violation -> {
 	        errors.add(violation.getPropertyPath() + ": " + violation.getMessage());
 	    });
+	    
+	    ApiResponse<Void> response = 
+	    		ApiResponse.error(HttpStatus.BAD_REQUEST.value(),
+	    				"Parameter Validation Error","BAD_REQUEST",errors);
 
-	    String path = ((ServletWebRequest)request).getRequest().getRequestURI();
-	    ErrorResponseDto errorResponse = new ErrorResponseDto(
-	            "Parameter Validation Error",
-	            errors,
-	            path,
-	            HttpStatus.BAD_REQUEST.value()
-	    );
-
-	    return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+	    return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
 	}
 
 	
 	@ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleGlobalException(Exception ex, HttpServletRequest http) {
+
+        ApiResponse<Void> response = ApiResponse.error(500, "An unexpected error occurred. Please try again later.", HttpStatus.INTERNAL_SERVER_ERROR.toString());
         
-        String path = http.getRequestURI();
-        
-        ErrorResponseDto errorResponse = new ErrorResponseDto(
-				ex.getLocalizedMessage(),
-				Arrays.asList(ex.getMessage()),
-				path,
-				HttpStatus.INTERNAL_SERVER_ERROR.value()
-				);
-        
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 	
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<?> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest http) {
-	    ErrorResponseDto errorResponse = new ErrorResponseDto(
-	            "Database Conflict",
-	            Arrays.asList("Cannot delete this item because it has related records. Delete the related items first."),
-	            http.getRequestURI(),
-	            HttpStatus.CONFLICT.value()
-	    );
-	    return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+
+	    ApiResponse<Void> response = ApiResponse.error(409,"Cannot delete this item because it has related records. Delete the related items first." ,"DATABASE_CONFLICT");
+	    return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
 	}
 	
 	@ExceptionHandler(BadCredentialsException.class)
 	public ResponseEntity<?> handleBadCredentialsException(BadCredentialsException ex ){
-		ErrorResponseDto errorResponse = ErrorResponseDto.builder()
-				.message("Invalid Username or password")
-				.status(HttpStatus.UNAUTHORIZED.value())
-				.details(Arrays.asList(ex.getMessage()))
-				.build();
-		return new ResponseEntity<>(errorResponse, HttpStatus.UNAUTHORIZED);
+		
+		ApiResponse<Void> response = ApiResponse.error(401, "Ivalid Username or Password", HttpStatus.UNAUTHORIZED.toString());
+		return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
 	}
 	
 	@ExceptionHandler(AuthorizationDeniedException.class)
 	public ResponseEntity<?> handleAuthorizationDeniedException(AuthorizationDeniedException ex){
-		ErrorResponseDto error = ErrorResponseDto.builder()
-				.message("This user is not allowed")
-				.status(HttpStatus.UNAUTHORIZED.value())
-				.build();
-		return new ResponseEntity<>(error,HttpStatus.UNAUTHORIZED);
+
+		ApiResponse<Void> response = ApiResponse.error(401, "This user is not allowed", HttpStatus.UNAUTHORIZED.toString());
+
+		return new ResponseEntity<>(response,HttpStatus.UNAUTHORIZED);
 	}
 	
 	@ExceptionHandler(IllegalOrderStateException.class)
 	public ResponseEntity<?> handleIllegalOrderStateException(IllegalOrderStateException ex){
-		ErrorResponseDto error = ErrorResponseDto.builder()
-				.message(ex.getLocalizedMessage())
-				.details(Arrays.asList(ex.getMessage()))
-				.status(HttpStatus.NOT_ACCEPTABLE.value())
-				.build();
-		return new ResponseEntity<>(error,HttpStatus.NOT_ACCEPTABLE);
+		
+		ApiResponse<Void> response = ApiResponse.error(406, ex.getMessage(), HttpStatus.NOT_ACCEPTABLE.toString());
+		
+		return new ResponseEntity<>(response,HttpStatus.NOT_ACCEPTABLE);
 	}
 	
 	@ExceptionHandler(InsufficientStockException.class)
 	public ResponseEntity<?> handleInsufficientStockException(InsufficientStockException ex){
-		ErrorResponseDto error = ErrorResponseDto.builder()
-				.message(ex.getLocalizedMessage())
-				.details(Arrays.asList(ex.getMessage()))
-				.status(HttpStatus.CONFLICT.value())
-				.build();
-		return new ResponseEntity<>(error,HttpStatus.NOT_ACCEPTABLE);
+
+		ApiResponse<Void> response = ApiResponse.error(409, ex.getMessage(), HttpStatus.CONFLICT.toString());
+		return new ResponseEntity<>(response,HttpStatus.NOT_ACCEPTABLE);
+	}
+	
+	@ExceptionHandler(AlreadyExistsException.class)
+	public ResponseEntity<?> handleAlreadyExistsException(AlreadyExistsException ex){
+		ApiResponse<Void> response = ApiResponse.error(409, ex.getMessage(), HttpStatus.CONFLICT.toString());
+		return new ResponseEntity<>(response,HttpStatus.CONFLICT);
 	}
 }

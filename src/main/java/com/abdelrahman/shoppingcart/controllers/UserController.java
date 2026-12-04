@@ -1,10 +1,9 @@
 package com.abdelrahman.shoppingcart.controllers;
 
-import java.nio.file.AccessDeniedException;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,12 +20,15 @@ import com.abdelrahman.shoppingcart.services.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 @Tag(name = "User Management", description = "User registration, authentication and profile management")
+@Validated
 public class UserController {
 
 	private final UserService userService;
@@ -34,41 +36,74 @@ public class UserController {
 	@PutMapping("/{id}")
 	@Operation(summary = "Update User")
 	@PreAuthorize("hasRole('ADMIN') or #id == principal.id")
-	public ResponseEntity<?> update(@PathVariable Long id, @RequestBody UserUpdateRequest dto) {
-		try {
-			return ResponseEntity.ok().body(new ApiResponse("Updated successfully",userService.update(id, dto)));
-		} catch (AccessDeniedException e) {
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiResponse(e.getMessage(),null));
-		}
+	public ResponseEntity<?> update(@PathVariable Long id, @RequestBody@Valid UserUpdateRequest dto) {
+
+		return ResponseEntity
+				.status(HttpStatus.OK)
+				.body(ApiResponse.success(
+						200, "User updated successfully", userService.update(id, dto))
+						);
+
 	}
 
 
-	@GetMapping("/{id}")
-	@PreAuthorize("hasRole('ADMIN')")
-	@Operation(summary = "Find User By Id")
-	public ResponseEntity<?> findById(@PathVariable Long id) {
-		return ResponseEntity.ok(userService.findById(id));
-	}
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Find User By Id")
+    public ResponseEntity<ApiResponse<?>> findById(
+            @PathVariable Long id) {
 
-	@GetMapping("/search")
-	@PreAuthorize("hasRole('ADMIN')")
-	@Operation(summary = "Find User by Email")
-	public ResponseEntity<?> findByEmail(@RequestParam String email) {
-		return ResponseEntity.ok(userService.findByEmail(email));
-	}
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ApiResponse.success(
+                        200,
+                        "User found successfully",
+                        userService.findById(id)
+                ));
+    }
 
-	@GetMapping
-	@PreAuthorize("hasRole('ADMIN')")
-	@Operation(summary = "Find All Users")
-	public ResponseEntity<?> findAll() {
-		return ResponseEntity.ok(userService.findAll());
-	}
+    @GetMapping("/search")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Find User by Email")
+    public ResponseEntity<ApiResponse<?>> findByEmail(
+            @RequestParam@Email String email) {
 
-	@DeleteMapping("/{id}")
-	@PreAuthorize("hasRole('ADMIN')")
-	@Operation(summary = "Delete User by its id")
-	public ResponseEntity<Void> delete(@PathVariable Long id) {
-		userService.delete(id);
-		return ResponseEntity.noContent().build();
-	}
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ApiResponse.success(
+                        200,
+                        "User found successfully",
+                        userService.findByEmail(email)
+                ));
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Find All Users")
+    public ResponseEntity<ApiResponse<?>> findAll() {
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ApiResponse.success(
+                        200,
+                        "Users found successfully",
+                        userService.findAll()
+                ));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Delete User by its id")
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @PathVariable Long id) {
+
+        userService.delete(id);
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ApiResponse.success(
+                        200,
+                        "User deleted successfully"
+                ));
+    }
 }

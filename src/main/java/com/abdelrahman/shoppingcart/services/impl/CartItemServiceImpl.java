@@ -1,8 +1,8 @@
 package com.abdelrahman.shoppingcart.services.impl;
 
-import java.nio.file.AccessDeniedException;
 import java.util.Set;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -34,7 +34,7 @@ public class CartItemServiceImpl implements CartItemService {
 	
 	@Override
 	@Transactional
-	public Cart addItemToCart(Long productId,Long cartId,int quantity) throws AccessDeniedException {
+	public Cart addItemToCart(Long productId,Long cartId,int quantity) {
 		// creating cart 
 		Cart cart = cartService.getCart(cartId);
 		
@@ -144,7 +144,7 @@ public class CartItemServiceImpl implements CartItemService {
 		return cartRepo.save(cart);
 	}
 	@Override
-	public CartItem getCartItem(Long cartId, Long productId) throws AccessDeniedException {
+	public CartItem getCartItem(Long cartId, Long productId){
 		Cart cart = cartService.getCart(cartId);
 //		if(!isCurrentUser(cart.getUser().getId())) {
 //			throw new AccessDeniedException("User not allowed to see this item");

@@ -1,10 +1,14 @@
 package com.abdelrahman.shoppingcart.services.impl;
 
-import java.math.BigDecimal;
-import java.nio.file.AccessDeniedException;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Sort.Direction;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -34,9 +38,9 @@ public class OrderServiceImpl implements OrderService {
 	private final OrderRepo orderRepo;
 	private final ProductRepo productRepo;
 	private final CartService cartService;
-	
+	private static final List<String> ALLOWED_SORT_FIELDS = List.of("id", "orderDate", "totalAmount");
 	@Override
-	public Order placeOrder(Long userId) throws AccessDeniedException {
+	public Order placeOrder(Long userId){
 		if(!isCurrentUser(userId)) {
 			throw new AccessDeniedException("You cannot place an order for another user!");
 		}
@@ -121,7 +125,7 @@ public class OrderServiceImpl implements OrderService {
 	}
 
 	@Override
-	public void cancelOrder(Long orderId) throws AccessDeniedException{	
+	public void cancelOrder(Long orderId){	
 		Order order = orderRepo.findById(orderId).orElseThrow();
 		
 		if(!isCurrentUser(order.getUser().getId())) {
@@ -157,7 +161,7 @@ public class OrderServiceImpl implements OrderService {
 	}
 
 	@Override
-	public Order getOrderById(Long orderId) throws AccessDeniedException {
+	public Order getOrderById(Long orderId){
 		Order order = orderRepo.findById(orderId).orElseThrow(()->new RecordNotFoundException("Order not found"));
 		if(!isCurrentUser(order.getUser().getId())) {
 			throw new AccessDeniedException("You cannot see this order!");
@@ -166,11 +170,30 @@ public class OrderServiceImpl implements OrderService {
 	}
 
 	@Override
-	public List<Order> getUserOrders(Long userId) throws AccessDeniedException {
+	public List<Order> getUserOrders(Long userId){
 		if(!isCurrentUser(userId)) {
 			throw new AccessDeniedException("You cannot get an orders for another user!");
 		}
 		return orderRepo.findByUserId(userId);
 	}
+
+	@Override
+	public Page<Order> getAllOrders(int pageNumber, int pageSize, String sortBy, String direction, OrderStatus status) {
+		if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
+	        sortBy = "orderDate";
+	    }
+	    if (pageNumber < 0) {
+	        pageNumber = 0;
+	    }
+	    if (pageSize <= 0 || pageSize > 50) {
+	        throw new IllegalArgumentException("Page size must be between 1 and 50");
+	    }
+		
+		Sort sort = direction.equalsIgnoreCase("desc")?Sort.by(sortBy).descending():Sort.by(sortBy).ascending();
+
+		Pageable pageable =PageRequest.of(pageNumber, pageSize, sort);
+		return orderRepo.findAllByStatus(status, pageable);
+	}
+
 
 }

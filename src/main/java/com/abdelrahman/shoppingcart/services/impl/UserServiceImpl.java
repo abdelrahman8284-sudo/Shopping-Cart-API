@@ -1,6 +1,5 @@
 package com.abdelrahman.shoppingcart.services.impl;
 
-import java.nio.file.AccessDeniedException;
 import java.util.List;
 
 import org.springframework.security.core.Authentication;
@@ -30,7 +29,7 @@ public class UserServiceImpl implements UserService {
 	private final PasswordEncoder encoder;
 	
 	
-	public UserResponse update(Long id,UserUpdateRequest dto) throws AccessDeniedException {
+	public UserResponse update(Long id,UserUpdateRequest dto){
 		User currentUser = userRepo.findById(id).orElseThrow(()->new RecordNotFoundException("User Not found"));
 
 		if(dto.getUsername()!=null && !dto.getUsername().isBlank()) {

@@ -1,8 +1,14 @@
 package com.abdelrahman.shoppingcart.services.impl;
 
 import java.math.BigDecimal;
-import java.nio.file.AccessDeniedException;
+import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Sort.Direction;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -17,6 +23,7 @@ import com.abdelrahman.shoppingcart.repositories.ProductRepo;
 import com.abdelrahman.shoppingcart.security.dtos.UserPrinciple;
 import com.abdelrahman.shoppingcart.services.CartService;
 
+import io.jsonwebtoken.lang.Arrays;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -37,7 +44,7 @@ public class CartServiceImpl implements CartService {
 //	}
 
 	@Override
-	public Cart getOrCreateCart(Long id,User user) throws AccessDeniedException {
+	public Cart getOrCreateCart(Long id,User user){
 		if (id == null) {
 			return cartRepo.save(new Cart(user));
 		}
@@ -52,7 +59,7 @@ public class CartServiceImpl implements CartService {
 //	}
 	
 	@Override
-	public Cart getCart(Long cartId) throws AccessDeniedException{
+	public Cart getCart(Long cartId){
 		Cart cart = cartRepo.findById(cartId).orElseThrow(()->new RecordNotFoundException("This cart not found"));
 			//	orElseGet(()->getCartByUserId(getCurrentUser().getId()));
 		if(!isCurrentUser(cart.getUser().getId())) {
@@ -65,7 +72,7 @@ public class CartServiceImpl implements CartService {
 	
 	@Override
 	@Transactional
-	public Cart clearCart(Long cartId) throws AccessDeniedException {
+	public Cart clearCart(Long cartId) {
 	    Cart cart = cartRepo.findById(cartId)
 	            .orElseThrow(() -> new RecordNotFoundException("Cart Not found!"));
 	    
@@ -77,11 +84,11 @@ public class CartServiceImpl implements CartService {
 	    }
 	    
 	    cart.calcTotalAmount();
-	    return cartRepo.save(cart); 
+	    return cart; 
 	}
 
 	@Override
-	public BigDecimal getTotalAmount(Long cartId) throws AccessDeniedException {
+	public BigDecimal getTotalAmount(Long cartId){
 		return  getCart(cartId).getTotalAmount();
 	}
 	
@@ -97,6 +104,29 @@ public class CartServiceImpl implements CartService {
 	private boolean isCurrentUser(Long userId) {
 		UserPrinciple user = getCurrentUser();
 		return user.getId().equals(userId);
+	}
+
+//	@Override
+//	public List<Cart> getAllCartsContainesItems() {
+//		
+//		return null;
+//	}
+
+	@Override
+	public Page<Cart> getAllCarts(int pageSize, int pageNumber, String sortBy, String direction) {
+		List<String> allowedSortBy = List.of("id","totalAmount","createdAt");
+		if(!allowedSortBy.contains(sortBy)) {
+			sortBy = "id";
+		}
+		if (pageSize>50) {
+			
+			throw new IllegalArgumentException("Page size must be less than 50");
+		}
+		Sort sort = direction.equalsIgnoreCase("desc")?Sort.by(sortBy).descending():Sort.by(sortBy).ascending();
+
+		Pageable page = PageRequest.of(pageNumber,pageSize,sort);
+		Page<Cart> carts = cartRepo.findAll(page);
+		return carts;
 	}
 
 }

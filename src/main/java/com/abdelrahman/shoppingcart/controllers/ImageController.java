@@ -32,71 +32,124 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/images")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+// @PreAuthorize("hasRole('ADMIN')")
 public class ImageController {
 
 	private final ImageService imageService;
 	
 	@PostMapping("/upload")
+	@PreAuthorize("hasRole('ADMIN')")
 	@Operation(summary = "Upload Image (Admin)")
 	public ResponseEntity<?> uploadImage(
 			@RequestParam MultipartFile file ,
 			@RequestParam Long productId) throws IOException,IllegalArgumentException{
 		ImageDto imageDto = imageService.uploadImage(file, productId);
-		
-		return ResponseEntity.ok(
-				Map.ofEntries(
-						Map.entry("ImageId", imageDto.getId().toString()),
-						Map.entry("OriginalName", imageDto.getFileName()),
-						Map.entry("downloadUrl", imageDto.getDownloadUrl())));
+		Map<String,String> entries =
+				Map.ofEntries(Map.entry("ImageId", imageDto.getId().toString()),
+				Map.entry("OriginalName", imageDto.getFileName()),
+				Map.entry("downloadUrl", imageDto.getDownloadUrl()));
+							
+		return ResponseEntity.status(HttpStatus.CREATED)
+				.body(ApiResponse.success(201, "Image uploaded successfully", entries));
+//				.ok(
+//				Map.ofEntries(
+//						Map.entry("ImageId", imageDto.getId().toString()),
+//						Map.entry("OriginalName", imageDto.getFileName()),
+//						Map.entry("downloadUrl", imageDto.getDownloadUrl())));
 	}
 	
 	@PostMapping("/upload-multi")
-	@Operation(summary = "Upload Images (Admin)")
-	public ResponseEntity<?> uploadImages(
-			@RequestParam List<MultipartFile> files ,
-			@RequestParam Long productId) throws IOException,IllegalArgumentException{
-		List<ImageResponse> imagesDtos = imageService.uploadImages(files, productId);
-		try {
-			return ResponseEntity.ok().body(new ApiResponse("Upload success!",imagesDtos));	
-		}catch(Exception e) {
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiResponse("Upload failed!", e.getMessage()));
-		}
-	}
-	@GetMapping("/{imageId}")
-	@Operation(summary = "Download Image (Admin)")
-	public ResponseEntity<?> downloadImage(@PathVariable Long imageId) throws IOException,IllegalArgumentException{
-		ImageDto imageDto = imageService.getImageMetaData(imageId);
-		Resource resource = imageService.getImageResource(imageId);
-		
-		return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,
-				"attachment; filename=\"" + imageDto.getFileName() + "\"")
-		.contentType(MediaType.parseMediaType(imageDto.getFileType())).body(resource);
-	}
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Upload Images (Admin)")
+    public ResponseEntity<ApiResponse<List<ImageResponse>>> uploadImages(
+            @RequestParam List<MultipartFile> files,
+            @RequestParam Long productId)
+            throws IOException, IllegalArgumentException {
+
+        List<ImageResponse> imagesDtos =
+                imageService.uploadImages(files, productId);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.success(
+                        201,
+                        "Images uploaded successfully",
+                        imagesDtos
+                ));
+    }
+    @GetMapping("/{imageId}")
+    @Operation(summary = "Download Image")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
+    public ResponseEntity<Resource> downloadImage(
+            @PathVariable Long imageId)
+            throws IOException, IllegalArgumentException {
+
+        ImageDto imageDto = imageService.getImageMetaData(imageId);
+
+        Resource resource = imageService.getImageResource(imageId);
+
+        return ResponseEntity
+                .ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + imageDto.getFileName() + "\""
+                )
+                .contentType(
+                        MediaType.parseMediaType(imageDto.getFileType())
+                )
+                .body(resource);
+    }
 	
-	@PutMapping()
-	public ResponseEntity<?> updateImage(
-			@RequestParam MultipartFile file ,
-			@RequestParam Long imageId) throws IOException,IllegalArgumentException{
-		ImageDto imageDto = imageService.updateImage(file, imageId);
-		
-		return ResponseEntity.ok(
-				Map.ofEntries(
-						Map.entry("ImageId", imageDto.getId().toString()),
-						Map.entry("OriginalName", imageDto.getFileName()),
-						Map.entry("downloadUrl", imageDto.getDownloadUrl())));
-	}
+    @PutMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Update Image (Admin)")
+    public ResponseEntity<ApiResponse<Map<String, String>>> updateImage(
+            @RequestParam MultipartFile file,
+            @RequestParam Long imageId)
+            throws IOException, IllegalArgumentException {
+
+        ImageDto imageDto = imageService.updateImage(file, imageId);
+
+        Map<String, String> entries = Map.ofEntries(
+                Map.entry("ImageId", imageDto.getId().toString()),
+                Map.entry("OriginalName", imageDto.getFileName()),
+                Map.entry("downloadUrl", imageDto.getDownloadUrl())
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ApiResponse.success(
+                        200,
+                        "Image updated successfully",
+                        entries
+                ));
+    }
 	
-	@DeleteMapping("/{imageId}")
-	@Operation(summary = "Delete Image (Admin)")
-	public ResponseEntity<?> deleteImage(@PathVariable Long imageId) throws IOException{
-		imageService.deleteImage(imageId);
-		return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-	}
+    @DeleteMapping("/{imageId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Delete Image (Admin)")
+    public ResponseEntity<ApiResponse<Void>> deleteImage(
+            @PathVariable Long imageId) throws IOException {
+
+        imageService.deleteImage(imageId);
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ApiResponse.success(
+                        200,
+                        "Image deleted successfully"
+                ));
+    }
 	
 	@GetMapping("/product/{productId}")
+	@PreAuthorize("hasAnyRole('USER','ADMIN')")
 	@Operation(summary = "Get Image by Product id (Admin)")
 	public ResponseEntity<?> getByProductId(@PathVariable Long productId){
-		return ResponseEntity.ok(imageService.getImageByProductId(productId));
+		List<ImageDto> imageDto = imageService.getImageByProductId(productId);
+		return ResponseEntity
+				.status(HttpStatus.OK)
+				.body(ApiResponse.success(
+						200, "Image found successfully", imageDto)
+						);
 	}
 }

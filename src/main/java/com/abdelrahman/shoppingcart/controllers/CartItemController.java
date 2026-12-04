@@ -1,10 +1,8 @@
 package com.abdelrahman.shoppingcart.controllers;
 
-import java.nio.file.AccessDeniedException;
-
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,9 +39,9 @@ public class CartItemController {
 	@PostMapping("/add") 
 	@PreAuthorize("hasRole('USER')")
 	@Operation(summary = "Add Item to cart")
-	public ResponseEntity<ApiResponse> addItemToCart(
+	public ResponseEntity<ApiResponse<CartResponse>> addItemToCart(
 	        @RequestParam(required = false) Long cartId, 
-	        @RequestBody@Valid AddItemToCart itemRequest) throws AccessDeniedException {
+	        @RequestBody@Valid AddItemToCart itemRequest) {
 	    
 		Cart cart = itemService.addItemToCart(
 	            itemRequest.getProductId(), 
@@ -52,16 +50,16 @@ public class CartItemController {
 	    );
 	    
 	    CartResponse response = mapper.toCartResponse(cart);
-	    return ResponseEntity.ok(new ApiResponse("Added Successfully", response));
+	    return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.success(200, "Item added successfully", response));
 	}
 	
 	@PutMapping("/{cartId}/items/{itemId}/remove") 
 	@PreAuthorize("hasRole('USER')")
 	@Operation(summary = "Remove item from cart")
-	public ResponseEntity<ApiResponse> removeItemFromCart(
+	public ResponseEntity<ApiResponse<CartResponse>> removeItemFromCart(
 			@PathVariable Long cartId,
 			@PathVariable Long itemId,
-			@RequestParam int removedCount) throws AccessDeniedException {
+			@RequestParam int removedCount){
 	    
 	    Cart cart = itemService.removeItemFromCart(
 	    		cartId,
@@ -69,16 +67,17 @@ public class CartItemController {
 	    		removedCount);
 	    
 	    CartResponse response = mapper.toCartResponse(cart);
-	    return ResponseEntity.ok(new ApiResponse("Item updated/removed successfully", response));
+	    // "Item updated or removed"
+	    return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.success(200, "Item removed successfully", response));
 	}
 	
 	@PutMapping("/{cartId}/items/{itemId}/update") 
 	@PreAuthorize("hasRole('USER')")
 	@Operation(summary = "Update item quantity")
-	public ResponseEntity<ApiResponse> updateItemQuantity(
+	public ResponseEntity<ApiResponse<CartResponse>> updateItemQuantity(
 			@PathVariable Long cartId,
 			@PathVariable Long itemId,
-			@RequestParam int newQuantity) throws AccessDeniedException {
+			@RequestParam int newQuantity){
 	    
 	    Cart cart = itemService.updateItemQuantity(
 	    		cartId,
@@ -86,17 +85,17 @@ public class CartItemController {
 	    		newQuantity);
 	    
 	    CartResponse response = mapper.toCartResponse(cart);
-	    return ResponseEntity.ok(new ApiResponse("Item quantity updated successfully", response));
+	    return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.success(200, "Item quantity updated successfully", response));
 	}
 	@PreAuthorize("hasAnyRole('USER','ADMIN')")
 	@GetMapping("/cart/{cartId}/product/{productId}")
 	@Operation(summary = "Get Cart item")
 	public ResponseEntity<?> getCartItem(
 			@PathVariable Long cartId,
-			@PathVariable Long productId) throws AccessDeniedException{
+			@PathVariable Long productId){
 		CartItem item = itemService.getCartItem(cartId, productId);
 		CartItemResponse response = itemMapper.toCartItemResponse(item);
-		return ResponseEntity.ok(new ApiResponse("Item ", response));
+		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.success(200, "Item fetched successfully", response));
 	}
 
 }

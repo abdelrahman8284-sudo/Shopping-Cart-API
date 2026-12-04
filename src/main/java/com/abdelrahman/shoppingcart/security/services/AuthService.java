@@ -22,7 +22,6 @@ import com.abdelrahman.shoppingcart.services.CartService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
-import java.nio.file.AccessDeniedException;
 
 @Service
 @RequiredArgsConstructor
@@ -34,7 +33,7 @@ public class AuthService {
 	private final JwtService jwtService;
 	private final CartService cartService;
 	@Transactional
-	public User register(User user) throws AccessDeniedException {
+	public User register(User user){
 		if(userRepo.existsByEmail(user.getEmail())) {
 			throw new AlreadyExistsException("Oops!"+user.getEmail()+" already exists!");
 		}

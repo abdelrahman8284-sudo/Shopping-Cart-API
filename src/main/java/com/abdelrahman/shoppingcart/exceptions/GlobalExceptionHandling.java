@@ -11,8 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -20,8 +20,10 @@ import com.abdelrahman.shoppingcart.dtos.responses.ApiResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import lombok.extern.log4j.Log4j2;
 
-@ControllerAdvice
+@RestControllerAdvice
+@Log4j2
 public class GlobalExceptionHandling extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(RecordNotFoundException.class)
@@ -33,12 +35,12 @@ public class GlobalExceptionHandling extends ResponseEntityExceptionHandler {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
 	}
 	
-	@ExceptionHandler(RuntimeException.class)
-	public ResponseEntity<?> handlingRuntimeException(RuntimeException ex,HttpServletRequest http){
-		ApiResponse<Void> response = ApiResponse.error(500, ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR.toString());
-		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-	}
-	
+//	@ExceptionHandler(RuntimeException.class)
+//	public ResponseEntity<?> handlingRuntimeException(RuntimeException ex,HttpServletRequest http){
+//		ApiResponse<Void> response = ApiResponse.error(500, ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR.toString());
+//		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+//	}
+//	
 
 	@Override
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
@@ -80,14 +82,15 @@ public class GlobalExceptionHandling extends ResponseEntityExceptionHandler {
     public ResponseEntity<?> handleGlobalException(Exception ex, HttpServletRequest http) {
 
         ApiResponse<Void> response = ApiResponse.error(500, "An unexpected error occurred. Please try again later.", HttpStatus.INTERNAL_SERVER_ERROR.toString());
-        
+        log.error("Unexpected error:",ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 	
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<?> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest http) {
 
-	    ApiResponse<Void> response = ApiResponse.error(409,"Cannot delete this item because it has related records. Delete the related items first." ,"DATABASE_CONFLICT");
+	    ApiResponse<Void> response = ApiResponse.error(409,"Database constraint violation: duplicate entry or related records exist." ,"DATABASE_CONFLICT");
+	    log.error("Database conflict:",ex);
 	    return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
 	}
 	
@@ -101,29 +104,39 @@ public class GlobalExceptionHandling extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(AuthorizationDeniedException.class)
 	public ResponseEntity<?> handleAuthorizationDeniedException(AuthorizationDeniedException ex){
 
-		ApiResponse<Void> response = ApiResponse.error(401, "This user is not allowed", HttpStatus.UNAUTHORIZED.toString());
+		ApiResponse<Void> response = ApiResponse.error(403, "This user is not allowed", HttpStatus.FORBIDDEN.toString());
 
-		return new ResponseEntity<>(response,HttpStatus.UNAUTHORIZED);
+		return new ResponseEntity<>(response,HttpStatus.FORBIDDEN);
 	}
 	
 	@ExceptionHandler(IllegalOrderStateException.class)
 	public ResponseEntity<?> handleIllegalOrderStateException(IllegalOrderStateException ex){
 		
-		ApiResponse<Void> response = ApiResponse.error(406, ex.getMessage(), HttpStatus.NOT_ACCEPTABLE.toString());
+		ApiResponse<Void> response = ApiResponse.error(400, ex.getMessage(), HttpStatus.BAD_REQUEST.toString());
 		
-		return new ResponseEntity<>(response,HttpStatus.NOT_ACCEPTABLE);
+		return new ResponseEntity<>(response,HttpStatus.BAD_REQUEST);
 	}
 	
 	@ExceptionHandler(InsufficientStockException.class)
 	public ResponseEntity<?> handleInsufficientStockException(InsufficientStockException ex){
 
 		ApiResponse<Void> response = ApiResponse.error(409, ex.getMessage(), HttpStatus.CONFLICT.toString());
-		return new ResponseEntity<>(response,HttpStatus.NOT_ACCEPTABLE);
+		return new ResponseEntity<>(response,HttpStatus.CONFLICT);
 	}
 	
 	@ExceptionHandler(AlreadyExistsException.class)
 	public ResponseEntity<?> handleAlreadyExistsException(AlreadyExistsException ex){
 		ApiResponse<Void> response = ApiResponse.error(409, ex.getMessage(), HttpStatus.CONFLICT.toString());
 		return new ResponseEntity<>(response,HttpStatus.CONFLICT);
+	}
+	
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<ApiResponse<Void>> handleIllegalArgumentException(IllegalArgumentException ex) {
+	    ApiResponse<Void> response = ApiResponse.error(
+	            HttpStatus.BAD_REQUEST.value(),
+	            ex.getMessage(),
+	            HttpStatus.BAD_REQUEST.toString()
+	    );
+	    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 }
